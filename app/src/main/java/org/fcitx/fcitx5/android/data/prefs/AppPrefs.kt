@@ -355,6 +355,12 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val clipboardMaskSensitive = switch(
             R.string.clipboard_mask_sensitive, "clipboard_mask_sensitive", true
         ) { clipboardListening.getValue() }
+        val clipboardAutoSaveToVault = switch(
+            R.string.clipboard_auto_save_to_vault,
+            "clipboard_auto_save_to_vault",
+            false,
+            R.string.clipboard_auto_save_to_vault_summary
+        )
     }
 
     inner class Symbols : ManagedPreferenceCategory(R.string.emoji_and_symbols, sharedPreferences) {

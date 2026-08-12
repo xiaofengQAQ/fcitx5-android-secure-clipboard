@@ -173,6 +173,15 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
         }
     }
 
+    /**
+     * Secure copy entry point shared with the accessibility overlay button:
+     * delegates to the IME service, which reads the focused input field's
+     * selection via InputConnection (never through the system clipboard).
+     */
+    private fun secureCopyFromSelection() {
+        service.captureSelectedTextToVault()
+    }
+
     private fun evalIdleUiState(fromUser: Boolean = false) {
         val newState = when {
             numberRowState == NumberRowState.ForceShow -> IdleUi.State.NumberRow
@@ -303,6 +312,7 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
                 clipboardButton.setOnClickListener {
                     windowManager.attachWindow(ClipboardWindow())
                 }
+                secureCopyButton.setOnClickListener { secureCopyFromSelection() }
                 moreButton.setOnClickListener {
                     windowManager.attachWindow(StatusAreaWindow())
                 }

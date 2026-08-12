@@ -16,11 +16,12 @@ import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView
 import splitties.dimensions.dp
 import splitties.resources.drawable
+import splitties.views.dsl.constraintlayout.below
 import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.centerVertically
 import splitties.views.dsl.constraintlayout.constraintLayout
 import splitties.views.dsl.constraintlayout.endOfParent
 import splitties.views.dsl.constraintlayout.lParams
+import splitties.views.dsl.constraintlayout.topOfParent
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.imageView
@@ -42,6 +43,16 @@ class ClipboardEntryUi(override val ctx: Context, private val theme: Theme, radi
         setTextColor(theme.keyTextColor)
     }
 
+    /** second line under the text (timestamp/source for vault entries) */
+    val metaView = textView {
+        maxLines = 1
+        textSize = 10f
+        setPaddingDp(8, 0, 8, 2)
+        ellipsize = TextUtils.TruncateAt.END
+        setTextColor(theme.altKeyTextColor)
+        setAlpha(0.55f)
+    }
+
     val pin = imageView {
         imageDrawable = drawable(R.drawable.ic_baseline_push_pin_24)!!.apply {
             setTint(theme.altKeyTextColor)
@@ -51,7 +62,10 @@ class ClipboardEntryUi(override val ctx: Context, private val theme: Theme, radi
 
     val layout = constraintLayout {
         add(textView, lParams(matchParent, wrapContent) {
-            centerVertically()
+            topOfParent(dp(2))
+        })
+        add(metaView, lParams(matchParent, wrapContent) {
+            below(textView)
         })
         add(pin, lParams(dp(12), dp(12)) {
             bottomOfParent(dp(2))
@@ -76,8 +90,10 @@ class ClipboardEntryUi(override val ctx: Context, private val theme: Theme, radi
         add(layout, lParams(matchParent, matchParent))
     }
 
-    fun setEntry(text: String, pinned: Boolean) {
+    fun setEntry(text: String, pinned: Boolean, meta: String? = null) {
         textView.text = text
         pin.visibility = if (pinned) View.VISIBLE else View.GONE
+        metaView.text = meta
+        metaView.visibility = if (meta.isNullOrBlank()) View.GONE else View.VISIBLE
     }
 }

@@ -30,6 +30,7 @@ import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.FrameLayout
+import android.widget.Toast
 import android.widget.inline.InlinePresentationSpec
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
@@ -41,11 +42,14 @@ import androidx.autofill.inline.v1.InlineSuggestionUi
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.vault.VaultManager
 import org.fcitx.fcitx5.android.core.CapabilityFlags
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
@@ -202,6 +206,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onCreate() {
+        instance = this
         fcitx = FcitxDaemon.connect(javaClass.name)
         lifecycleScope.launch {
             jobs.consumeEach { it.join() }
@@ -226,6 +231,35 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         decorView = window.window!!.decorView
         contentView = decorView.findViewById(android.R.id.content)
         lastKnownConfig = resources.configuration
+    }
+
+    /**
+     * Shared secure-copy entry point, used by the keyboard toolbar button and
+     * the accessibility overlay button. Reads the focused input field's
+     * selection via InputConnection (never through the system clipboard).
+     * Reports an error when nothing is selected — the clipboard is never read.
+     */
+    fun captureSelectedTextToVault() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val selected = currentInputConnection?.getSelectedText(0)?.toString()
+            val packageName = currentInputEditorInfo?.packageName
+            withContext(Dispatchers.Main) {
+                if (selected.isNullOrBlank()) {
+                    Toast.makeText(
+                        this@FcitxInputMethodService,
+                        R.string.secure_copy_no_selection,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@withContext
+                }
+                val saved = VaultManager.store(selected, packageName ?: "")
+                Toast.makeText(
+                    this@FcitxInputMethodService,
+                    if (saved != null) R.string.secure_copy_saved else R.string.secure_copy_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
     }
 
     private fun handleFcitxEvent(event: FcitxEvent<*>) {
@@ -1086,6 +1120,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         recreateInputViewPrefs.forEach {
             it.unregisterOnChangeListener(recreateInputViewListener)
         }
@@ -1120,5 +1155,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     @Suppress("ConstPropertyName")
     companion object {
         const val DeleteSurroundingFlag = "org.fcitx.fcitx5.android.DELETE_SURROUNDING"
+
+        /**
+         * Current IME service instance; used by the keyboard bar button to
+         * trigger [captureSelectedTextToVault] in the same process.
+         */
+        var instance: FcitxInputMethodService? = null
     }
 }

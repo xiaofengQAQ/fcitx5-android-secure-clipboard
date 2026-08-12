@@ -153,6 +153,17 @@
     <string name="keep_keyboard_letters_uppercase">键盘字母保持大写</string>
     <string name="choose_input_method">选择输入法</string>
     <string name="edit_clipboard">编辑剪贴板</string>
+    <string name="secure_copy">安全复制</string>
+    <string name="secure_clipboard">安全剪贴板</string>
+    <string name="secure_share">保存到安全剪贴板</string>
+    <string name="secure_copy_saved">已加密保存到安全剪贴板</string>
+    <string name="secure_copy_saved_clipboard">已将剪贴板内容保存到安全剪贴板</string>
+    <string name="secure_copy_failed">保存到安全剪贴板失败</string>
+    <string name="secure_copy_no_selection">请先在输入框中选中文本</string>
+    <string name="secure_copy_accessibility_service_name">小企鹅输入法·安全复制</string>
+    <string name="secure_copy_accessibility_description">为小企鹅输入法提供安全复制：长按消息时读取屏幕上的文本，将选中的内容加密保存在本机，不会上传，也不会经过系统剪贴板。</string>
+    <string name="clipboard_auto_save_to_vault">自动保存到安全剪贴板</string>
+    <string name="clipboard_auto_save_to_vault_summary">每次剪贴板内容变化时自动加密保存一份到安全剪贴板，不影响原剪贴板</string>
     <string name="clipboard_edit_text_hint">剪贴板内容</string>
     <string name="config_addon_not_loaded">无可用配置项，该附加组件可能在 Fcitx 启动时处于禁用状态。</string>
     <string name="portrait">竖屏</string>

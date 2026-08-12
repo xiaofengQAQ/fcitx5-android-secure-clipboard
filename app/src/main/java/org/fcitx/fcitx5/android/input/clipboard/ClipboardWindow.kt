@@ -32,6 +32,7 @@ import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.data.vault.VaultManager
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardDbEmpty
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardStateMachine.BooleanKey.ClipboardListeningEnabled
@@ -135,6 +136,10 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
                 layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
                 adapter = this@ClipboardWindow.adapter
             }
+            secureRecyclerView.apply {
+                layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+                adapter = secureAdapter
+            }
             ItemTouchHelper(object : ItemTouchHelper.Callback() {
                 override fun getMovementFlags(
                     recyclerView: RecyclerView,
@@ -167,6 +172,44 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
                     promptDeleteAll(ClipboardManager.haveUnpinned())
                 }
             }
+            secureToggleButton.setOnClickListener {
+                secureViewShown = !secureViewShown
+                showSecureView(secureViewShown)
+                if (secureViewShown) refreshSecureList()
+            }
+        }
+    }
+
+    /** secure clipboard list handling */
+    private var secureViewShown = false
+
+    private val secureAdapter by lazy {
+        SecureClipboardAdapter(
+            theme,
+            context.dp(clipboardEntryRadius.toFloat())
+        ).apply {
+            onPaste = { entry ->
+                service.commitText(entry.text)
+                if (clipboardReturnAfterPaste) windowManager.attachWindow(KeyboardWindow)
+            }
+            onDelete = { entry ->
+                service.lifecycleScope.launch {
+                    VaultManager.delete(entry.id)
+                    refreshSecureList()
+                }
+            }
+        }
+    }
+
+    private fun refreshSecureList() {
+        service.lifecycleScope.launch {
+            val entries = VaultManager.getAll()
+            val decrypted = entries.mapNotNull { entry ->
+                VaultManager.decrypt(entry.id)?.let { text ->
+                    SecureEntry(entry.id, text, entry.timestamp, entry.source)
+                }
+            }
+            secureAdapter.submitList(decrypted)
         }
     }
 
@@ -273,6 +316,8 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
             }
         }
         clipboardEnabledPref.registerOnChangeListener(clipboardEnabledListener)
+        // preload secure entries so the list is ready when toggled
+        refreshSecureList()
     }
 
     override fun onDetached() {
@@ -281,6 +326,9 @@ class ClipboardWindow : InputWindow.ExtendedInputWindow<ClipboardWindow>() {
         adapterSubmitJob?.cancel()
         promptMenu?.dismiss()
         snackbarInstance?.dismiss()
+        // reset to the normal view for next open
+        secureViewShown = false
+        ui.showSecureView(false)
     }
 
     override val title: String by lazy {

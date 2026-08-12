@@ -33,6 +33,13 @@ class ClipboardUi(override val ctx: Context, private val theme: Theme) : Ui {
         addItemDecoration(SpacesItemDecoration(dp(4)))
     }
 
+    /** secure clipboard list, overlaid on top of the normal view, hidden by default */
+    val secureRecyclerView = recyclerView {
+        addItemDecoration(SpacesItemDecoration(dp(4)))
+        visibility = View.GONE
+        backgroundColor = theme.barColor
+    }
+
     val enableUi = ClipboardInstructionUi.Enable(ctx, theme)
 
     val emptyUi = ClipboardInstructionUi.Empty(ctx, theme)
@@ -51,18 +58,33 @@ class ClipboardUi(override val ctx: Context, private val theme: Theme) : Ui {
             backgroundColor = theme.barColor
         }
         add(viewAnimator, defaultLParams(matchParent, matchParent))
+        // secure list sits on top; visibility is controlled by showSecureView()
+        add(secureRecyclerView, defaultLParams(matchParent, matchParent))
     }
 
     val deleteAllButton = ToolButton(ctx, R.drawable.ic_baseline_delete_sweep_24, theme).apply {
         contentDescription = ctx.getString(R.string.delete_all)
     }
 
+    val secureToggleButton = ToolButton(ctx, R.drawable.ic_baseline_lock_24, theme).apply {
+        contentDescription = ctx.getString(R.string.secure_clipboard)
+    }
+
     val extension = horizontalLayout {
+        add(secureToggleButton, lParams(dp(40), dp(40)))
         add(deleteAllButton, lParams(dp(40), dp(40)))
     }
 
     private fun setDeleteButtonShown(enabled: Boolean) {
         deleteAllButton.visibility = if (enabled) View.VISIBLE else View.INVISIBLE
+    }
+
+    /** switch between the normal clipboard history and the secure list.
+     *  The secure list simply overlays the normal one, so the state machine
+     *  keeps working underneath without conflicts. */
+    fun showSecureView(show: Boolean) {
+        secureRecyclerView.visibility = if (show) View.VISIBLE else View.GONE
+        setDeleteButtonShown(!show)
     }
 
     fun switchUiByState(state: ClipboardStateMachine.State) {

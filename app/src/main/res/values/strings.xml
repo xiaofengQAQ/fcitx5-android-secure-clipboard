@@ -153,6 +153,17 @@
     <string name="keep_keyboard_letters_uppercase">Keep keyboard letters uppercase</string>
     <string name="choose_input_method">Choose input method</string>
     <string name="edit_clipboard">Edit clipboard</string>
+    <string name="secure_copy">Secure copy</string>
+    <string name="secure_clipboard">Secure clipboard</string>
+    <string name="secure_share">Save to secure clipboard</string>
+    <string name="secure_copy_saved">Encrypted and saved to secure clipboard</string>
+    <string name="secure_copy_saved_clipboard">Saved clipboard content to secure clipboard</string>
+    <string name="secure_copy_failed">Failed to save to secure clipboard</string>
+    <string name="secure_copy_no_selection">Please select text in the input field first</string>
+    <string name="secure_copy_accessibility_service_name">Fcitx5 Secure Copy</string>
+    <string name="secure_copy_accessibility_description">Provides secure copy for Fcitx5: reads text on the screen when you long-press a message, so the selected text can be encrypted and stored locally on this device. Nothing is uploaded and the text never touches the system clipboard.</string>
+    <string name="clipboard_auto_save_to_vault">Auto-save to secure clipboard</string>
+    <string name="clipboard_auto_save_to_vault_summary">Encrypt a copy of every clipboard change into the secure vault. The original clipboard is unaffected.</string>
     <string name="clipboard_edit_text_hint">Clipboard content</string>
     <string name="config_addon_not_loaded">No configuration options available, maybe this addon is disabled when fcitx starts?</string>
     <string name="portrait">Portrait</string>
